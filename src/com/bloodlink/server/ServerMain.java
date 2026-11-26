@@ -93,10 +93,37 @@ public class ServerMain {
 
         // 4. Start TCP ServerSocket Listener
         try {
+            printLanAddresses(port);
             server.start();
         } catch (IOException e) {
             ServerLogger.error("Failed to start BloodLink TCP server: " + e.getMessage(), e);
             System.exit(1);
+        }
+    }
+
+    private static void printLanAddresses(int port) {
+        ServerLogger.info("Server binding on port %d across all network interfaces (0.0.0.0)", port);
+        try {
+            java.util.Enumeration<java.net.NetworkInterface> interfaces = java.net.NetworkInterface.getNetworkInterfaces();
+            boolean found = false;
+            while (interfaces != null && interfaces.hasMoreElements()) {
+                java.net.NetworkInterface iface = interfaces.nextElement();
+                if (iface.isLoopback() || !iface.isUp()) {
+                    continue;
+                }
+                java.util.Enumeration<java.net.InetAddress> addresses = iface.getInetAddresses();
+                while (addresses.hasMoreElements()) {
+                    java.net.InetAddress addr = addresses.nextElement();
+                    if (addr instanceof java.net.Inet4Address && !addr.isLoopbackAddress()) {
+                        ServerLogger.info("LAN IPv4 Address: %s (%s)", addr.getHostAddress(), iface.getDisplayName());
+                        found = true;
+                    }
+                }
+            }
+            if (!found) {
+                ServerLogger.info("No active external LAN interfaces detected. Localhost loopback (127.0.0.1) is active.");
+            }
+        } catch (Exception ignored) {
         }
     }
 }
